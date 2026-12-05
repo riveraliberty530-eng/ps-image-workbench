@@ -638,9 +638,13 @@ test('panel UI guards draft key on URL edits, ignores stale test responses, filt
   const profile = await mkdtemp(join(work, 'panel-ui-review-browser-'));
   const debugPort = 9400 + Math.floor(Math.random() * 400);
   const proc = spawn(browser, [
-    '--headless=new', '--disable-gpu', '--no-sandbox', '--no-first-run', '--no-default-browser-check',
+    '--headless=new', '--disable-gpu', '--no-sandbox', '--disable-dev-shm-usage',
+    '--no-first-run', '--no-default-browser-check',
+    '--remote-debugging-address=127.0.0.1', '--remote-allow-origins=*',
     '--remote-debugging-port=' + debugPort, '--user-data-dir=' + profile, 'about:blank'
-  ], { stdio: 'ignore', windowsHide: true });
+  ], { stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true });
+  let browserLog = '';
+  proc.stderr.on('data', chunk => { browserLog = (browserLog + chunk).slice(-1500); });
   t.after(async () => {
     proc.kill();
     await new Promise((r) => setTimeout(r, 200));
@@ -648,14 +652,19 @@ test('panel UI guards draft key on URL edits, ignores stale test responses, filt
   });
 
   let pageTarget;
-  for (let i = 0; i < 50 && !pageTarget; i++) {
+  for (let i = 0; i < 100 && !pageTarget; i++) {
     await new Promise((r) => setTimeout(r, 100));
     try {
       const list = await (await fetch('http://127.0.0.1:' + debugPort + '/json')).json();
-      pageTarget = list.find((item) => item.type === 'page');
+      pageTarget = list.find((item) => item.type === 'page' && item.webSocketDebuggerUrl);
+      if (!pageTarget) {
+        const created = await fetch('http://127.0.0.1:' + debugPort + '/json/new?about:blank', { method: 'PUT' });
+        if (created.ok) pageTarget = await created.json();
+      }
     } catch {}
   }
-  assert.ok(pageTarget, 'Headless browser debug target did not start');
+  assert.ok(pageTarget && pageTarget.webSocketDebuggerUrl, 'Headless browser debug target did not start' +
+    (browserLog ? ': ' + browserLog.trim() : ''));
   const ws = new WebSocket(pageTarget.webSocketDebuggerUrl);
   await once(ws, 'open');
   t.after(() => ws.close());
