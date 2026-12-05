@@ -1,4 +1,6 @@
-自研图像工作台 · Photoshop 插件 Public 1.3.0 内测
+公开仓库只保留这份说明的源文，不附带 EXE 或升级包。安装包由维护者在自己的构建目录生成。
+
+自研图像工作台 · Photoshop 插件 Public 1.3.0
 
 测试者自带 OpenAI 兼容 API。Windows 10/11 x64 用户首次安装和升级都使用 PSWB-ImagePanel-1.3.0-Public-Upgrade.exe。WD 账号、余额和托管模型属于专用 WD 发行包。内测包的 Windows 安装程序没有 Authenticode 发行商签名；两份 CEP 扩展使用项目的 Adobe CEP 签名。请从内测邀请人取得安装包与 SHA-256，在 PowerShell 用 Get-FileHash -Algorithm SHA256 核对后安装。设备策略要求受信 Windows 发行商时，请把策略提示反馈给邀请人。
 

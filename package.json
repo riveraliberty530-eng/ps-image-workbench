@@ -2,7 +2,12 @@
   "name": "ps-image-workbench",
   "version": "0.1.0",
   "panelVersion": "1.3.0",
+  "description": "Photoshop image workbench. The public edition calls xAI Grok with your own API key.",
   "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/riveraliberty530-eng/ps-image-workbench.git"
+  },
   "type": "module",
   "engines": { "node": ">=22" },
   "scripts": {

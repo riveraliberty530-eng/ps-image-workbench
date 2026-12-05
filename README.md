@@ -36,7 +36,20 @@ npm start
 
 `npm start` 打开早期独立浏览器客户端。Photoshop 面板从「窗口 → 扩展功能」或「扩展（旧版）」进入，开发时也可以运行 `node tools/preview-panel.mjs` 做本机预览。真实图层写入需要在 Photoshop 里验收。
 
-源码入口、测试命令和打包边界见[开发交接](HANDOFF.md)。
+源码入口和打包边界见[开发交接](HANDOFF.md)。
+
+## 仓库结构
+
+| 路径 | 内容 |
+| --- | --- |
+| `server.mjs`、`panel-server.mjs`、`account-server.mjs` | 三个入口：独立客户端、Photoshop 面板、账号服务 |
+| `lib/`、`ui/`、`panel/` | 工作台逻辑、页面和 CEP 扩展 |
+| `tests/`、`tools/` | 自动化测试和本机预览 |
+| `membership/`、`platform-gateway/` | 会员服务和多上游网关。地址与密钥由部署者自己填写 |
+| `packaging/` | 安装包脚本。公开仓库不附带 EXE |
+| `skills/psd-layer-split/` | 把扁平图片拆成分层 PSD 的独立脚本 |
+
+后续其他项目会各自使用单独仓库，不放进这个目录。
 
 ## 功能概览
 

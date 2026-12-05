@@ -32,3 +32,7 @@ node tools/preview-panel.mjs
 面板版本取 `package.json` 的 `panelVersion`。发新版时同步 `panel/CSXS/manifest.xml` 的扩展版本。公开仓库不存放 EXE、ZIP 或签名私钥。构建脚本在 `packaging/`，Node、Inno Setup 和 Adobe 签名工具由维护者在自己的机器上提供。
 
 会员示例配置 `membership/deploy/membership.json` 的 `lockedBaseUrl` 必须保持为空，或者只填维护者自己的 HTTPS 地址，不能写回个人中转地址。网关部署脚本从 `PSWB_PUBLIC_ORIGIN`、`PSWB_DEPLOY_HOST` 和 `PSWB_PLATFORM_HOST` 读取目标，仓库里不保存这些值。
+
+## 公开仓库约定
+
+每个项目单独一个仓库。公开仓库只保留源码和说明，根目录放 README。密钥、安装包、本机数据和服务器地址留在原工作目录。不要把多个项目的文件叠进同一个仓库。

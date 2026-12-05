@@ -1,6 +1,6 @@
 ---
 name: psd-layer-split
-description: 把一张扁平的海报、电商主图或设计稿拆成可编辑的分层 PSD：文字变成可编辑文字层（自动匹配字体、字号、字距和位置），每个物件是完整、可移动的独立图层（被挡住的部分由生图模型补全），背景是去掉前景后的干净底图，各层位置与原图逐像素对齐。用户说“拆分图层”“拆层”“图片转 PSD”“还原成分层 PSD”“把这张图做成可编辑 PSD”“海报转 PSD”时使用。需要能做图生图/编辑的生图工具（如 555-image 技能或 Codex 内置生图）。
+description: 把一张扁平的海报、电商主图或设计稿拆成可编辑的分层 PSD：文字变成可编辑文字层（自动匹配字体、字号、字距和位置），每个物件是完整、可移动的独立图层（被挡住的部分由生图模型补全），背景是去掉前景后的干净底图，各层位置与原图逐像素对齐。用户说“拆分图层”“拆层”“图片转 PSD”“还原成分层 PSD”“把这张图做成可编辑 PSD”“海报转 PSD”时使用。需要能按原图做图像编辑的 OpenAI 兼容接口。
 ---
 
 # 图片拆分为可编辑 PSD
@@ -13,7 +13,7 @@ description: 把一张扁平的海报、电商主图或设计稿拆成可编辑�
 
 - 脚本：`<skill_root>/scripts/psdsplit.mjs`，依赖已经装在 `scripts/node_modules`。需要 Node.js 20 以上（`node --version`）。
 - 若 `node_modules` 缺失：在 `scripts` 目录运行 `npm install`。
-- 生图：优先用 `555-image` 技能的 `edit` 命令（OpenAI 兼容的 images/edits 接口，和 Photoshop 插件调用方式一致，测试结论可直接迁移）。先读该技能的 SKILL.md 了解本机的 Python 路径和命令格式。没有这个技能时用 Codex 内置生图，必须把 `source.png` 作为输入图。
+- 生图：使用 OpenAI 兼容的 images/edits 接口，调用方式和 Photoshop 插件一致。必须把 `source.png` 作为输入图，并把结果写到任务指定的输出路径。不要把 API Key 写进命令记录。
 - 不要打印或记录 API Key。
 
 下面用 `$S` 表示 `node <skill_root>/scripts/psdsplit.mjs`，`$W` 表示工作目录（例如 `<项目>/psd-split/<图片名>`）。
@@ -53,11 +53,7 @@ $S check-plan $W
 
 ### 4. 逐张生成
 
-对 `jobs` 里每一项调用生图工具：**输入图都是 `$W/source.png`**，提示词用对应的 `promptFile`，输出 PNG 保存到 `out`。例如用 555-image：
-
-```bash
-<python> <555-image>/scripts/gpt_image_2.py edit --image $W/source.png --prompt-file $W/gen/prompts/<id>.txt --out $W/gen/<id>.png
-```
+对 `jobs` 里每一项调用生图工具：**输入图都是 `$W/source.png`**，提示词用对应的 `promptFile`，输出 PNG 保存到该项的 `out`。接口使用 images/edits，请求里带上原图、提示词和自己的 API Key。
 
 每张生成后快速检查一次（可以生成缩略图再看，避免大图占用上下文）：
 
