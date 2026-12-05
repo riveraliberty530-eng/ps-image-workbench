@@ -65,7 +65,7 @@ test('Inno emits the pre-install check only for a package without the platform r
   }
 });
 
-test('installer merges only accountUrl, leaving all other WD settings intact until atomic replacement', async t => {
+test('installer merges only accountUrl, leaving all other WD settings intact until atomic replacement', { skip: process.platform !== 'win32' }, async t => {
   const source = await readFile(script, 'utf8');
   const merge = /MergeAccountUrl =([\s\S]*?);\s*function ValidAccountUrl/.exec(source)[1];
   const command = [...merge.matchAll(/'((?:''|[^'])*)'/g)].map(match => match[1].replaceAll("''", "'")).join('');

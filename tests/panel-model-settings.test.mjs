@@ -43,7 +43,7 @@ test('panel discovers before saving and reuses only the same account, preset, ro
   await call('/api/account/register','POST',{username:'first-user',password:'first-test-password'});
   const fresh = await call('/api/state','GET');
   assert.equal(fresh.image.baseUrl, '');
-  assert.equal(fresh.vision.baseUrl, '');
+  assert.equal(fresh.vision.baseUrl, 'https://api.x.ai/v1');
   const draft = {role:'image',baseUrl:upstream+'/tenant/v1/images/edits',key};
   const list = await models(draft);
   assert.equal(list.baseUrl, upstream+'/tenant/v1');

@@ -361,7 +361,7 @@ test('batch placement resumes after confirmed writes and blocks retries for unce
   assert.equal(attempts.length, 5);
 });
 
-test('remote accounts, DPAPI, two-key tier and eight workbench workflows', { timeout: 65000 }, async (t) => {
+test('remote accounts, DPAPI, two-key tier and eight workbench workflows', { timeout: 65000, skip: process.platform !== 'win32' }, async (t) => {
   await mkdir(new URL('../work/', import.meta.url), { recursive: true });
   const work = await mkdtemp(fileURLToPath(new URL('../work/workbench-integration-', import.meta.url)));
   const counts = { image: 0, vision: 0 };
