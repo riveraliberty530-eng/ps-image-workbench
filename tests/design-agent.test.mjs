@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
@@ -742,7 +742,9 @@ test('native and selection-only JPEG delivery writes exactly once and accepts th
   for (const {localEdit,explicitPlan} of [
     {localEdit:false,explicitPlan:true}, {localEdit:false,explicitPlan:false}, {localEdit:true,explicitPlan:true}
   ]) {
-    const folder = await mkdtemp(fileURLToPath(new URL('../work/agent-export-',import.meta.url)));
+    const work = fileURLToPath(new URL('../work/', import.meta.url));
+    await mkdir(work, {recursive:true});
+    const folder = await mkdtemp(join(work, 'agent-export-'));
     t.after(() => rm(folder,{recursive:true,force:true}));
     const calls = [];
     let active = initial;

@@ -638,7 +638,7 @@ test('panel UI guards draft key on URL edits, ignores stale test responses, filt
   const profile = await mkdtemp(join(work, 'panel-ui-review-browser-'));
   const debugPort = 9400 + Math.floor(Math.random() * 400);
   const proc = spawn(browser, [
-    '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
+    '--headless=new', '--disable-gpu', '--no-sandbox', '--no-first-run', '--no-default-browser-check',
     '--remote-debugging-port=' + debugPort, '--user-data-dir=' + profile, 'about:blank'
   ], { stdio: 'ignore', windowsHide: true });
   t.after(async () => {

@@ -208,7 +208,7 @@ test('Chromium panel exposes edited-draft revision, reference roles, grouped fav
   const profile = await mkdtemp(join(work, 'prompt-panel-browser-'));
   t.after(() => rm(profile, { recursive: true, force: true, maxRetries: 4, retryDelay: 150 }));
   const { stdout } = await promisify(execFile)(browser, [
-    '--headless', '--disable-gpu', '--disable-background-networking', '--no-first-run',
+    '--headless', '--disable-gpu', '--no-sandbox', '--disable-background-networking', '--no-first-run',
     '--no-default-browser-check', '--user-data-dir=' + profile, '--dump-dom', '--virtual-time-budget=10000',
     origin + '/panel?host=27'
   ], { timeout: 45000, maxBuffer: 2 * 1024 * 1024, windowsHide: true });

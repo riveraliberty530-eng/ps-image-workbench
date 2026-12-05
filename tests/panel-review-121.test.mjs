@@ -188,7 +188,7 @@ test('Chromium panel resolves live document sizes and rejects late status replie
   });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
-  const child = spawn(browser, ['--headless=new','--disable-gpu','--disable-background-networking',
+  const child = spawn(browser, ['--headless=new','--disable-gpu','--no-sandbox','--disable-background-networking',
     '--no-first-run','--no-default-browser-check','--user-data-dir=' + join(dir,'browser'),
     'http://127.0.0.1:' + server.address().port + '/fixture/panel?host=27#cep=' + panelHeaders['x-pswb-cep-proof']], {windowsHide:true,stdio:'ignore'});
   child.once('error', browserResult.reject);
