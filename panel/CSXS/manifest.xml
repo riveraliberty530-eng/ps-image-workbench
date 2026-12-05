@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ExtensionManifest Version="7.0" ExtensionBundleId="com.pswb.imagepanel" ExtensionBundleVersion="1.3.0" ExtensionBundleName="自研图像工作台">
+  <ExtensionList>
+    <Extension Id="com.pswb.imagepanel.workspace" Version="1.3.0"/>
+  </ExtensionList>
+  <ExecutionEnvironment>
+    <HostList>
+      <Host Name="PHXS" Version="[20.0,29.0)"/>
+      <Host Name="PHSP" Version="[20.0,29.0)"/>
+    </HostList>
+    <LocaleList><Locale Code="All"/></LocaleList>
+    <RequiredRuntimeList><RequiredRuntime Name="CSXS" Version="9.0"/></RequiredRuntimeList>
+  </ExecutionEnvironment>
+  <DispatchInfoList>
+    <Extension Id="com.pswb.imagepanel.workspace">
+      <DispatchInfo>
+        <Resources><MainPath>./index.html</MainPath></Resources>
+        <Lifecycle><AutoVisible>true</AutoVisible></Lifecycle>
+        <UI>
+          <Type>Panel</Type>
+          <Menu>自研图像工作台</Menu>
+          <Geometry>
+            <Size><Height>680</Height><Width>330</Width></Size>
+            <MinSize><Height>380</Height><Width>240</Width></MinSize>
+          </Geometry>
+        </UI>
+      </DispatchInfo>
+    </Extension>
+  </DispatchInfoList>
+</ExtensionManifest>

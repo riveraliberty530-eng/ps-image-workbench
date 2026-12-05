@@ -1,0 +1,19 @@
+/work/
+/release/
+/data/
+*.log
+/node_modules/
+/本机试用/
+/会话备份/
+/原版PSAPI安装包/
+/NVIDIA Corporation/
+.rnd
+*.psd
+*.exe
+.env
+.env.*
+*.pem
+*.key
+hmac.key
+providers.json
+.font-index.json

@@ -1,0 +1,23 @@
+{
+  "name": "sync-studio",
+  "image": {
+    "protocol": "http-json",
+    "alias": "studio-sync",
+    "model": "replace-with-vendor-model",
+    "baseUrl": "https://images.example.invalid/api",
+    "key": "__PROMPT__",
+    "auth": { "header": "X-API-Key", "prefix": "" },
+    "mappings": {
+      "images/generations": {
+        "path": "render",
+        "body": { "engine": "{{model}}", "description": "{{prompt}}", "width": "{{width}}", "height": "{{height}}" },
+        "result": { "base64": "output.images.0.content" }
+      },
+      "images/edits": {
+        "path": "edit",
+        "body": { "engine": "{{model}}", "description": "{{prompt}}", "images": "{{referenceDataUrls}}", "mask": "{{maskDataUrl}}" },
+        "result": { "url": "output.url" }
+      }
+    }
+  }
+}

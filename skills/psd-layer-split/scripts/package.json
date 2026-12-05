@@ -1,0 +1,13 @@
+{
+  "name": "psd-layer-split-scripts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "ag-psd": "^28.1.0",
+    "fontkit": "^2.0.4",
+    "jpeg-js": "^0.4.4",
+    "pngjs": "^7.0.0"
+  }
+}

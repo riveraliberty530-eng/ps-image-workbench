@@ -1,0 +1,956 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>自研图像工作台</title>
+    <link rel="stylesheet" href="/panel.css" />
+    <script defer src="/panel-ime.js"></script>
+    <script defer src="/panel-agent.js"></script>
+    <script defer src="/panel.js"></script>
+  </head>
+  <body>
+    <main>
+      <header class="topbar">
+        <div class="brand">
+          <span class="mark" aria-hidden="true">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="2" width="12" height="12" rx="3" />
+              <path d="M8 4.8l.9 2.3 2.3.9-2.3.9L8 11.2l-.9-2.3-2.3-.9 2.3-.9L8 4.8z" />
+            </svg>
+          </span>
+          <h1>图像工作台</h1>
+        </div>
+        <div class="header-tools" id="header-tools" hidden>
+          <button type="button" id="settings-open" class="icon-btn" title="接口与模型设置" aria-label="接口与模型设置">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="8" cy="8" r="2.2" />
+              <path d="M13.2 9a5.3 5.3 0 0 0 0-2l1.2-.9a.4.4 0 0 0 .1-.5l-1.1-1.9a.4.4 0 0 0-.5-.2l-1.4.6a5.2 5.2 0 0 0-1.7-1l-.2-1.5A.4.4 0 0 0 9.2 1H7a.4.4 0 0 0-.4.3l-.2 1.5a5.2 5.2 0 0 0-1.7 1l-1.4-.6a.4.4 0 0 0-.5.2L1.7 5.3a.4.4 0 0 0 .1.5L3 6.7a5.3 5.3 0 0 0 0 2l-1.2.9a.4.4 0 0 0-.1.5l1.1 1.9a.4.4 0 0 0 .5.2l1.4-.6a5.2 5.2 0 0 0 1.7 1l.2 1.5a.4.4 0 0 0 .4.3h2.2a.4.4 0 0 0 .4-.3l.2-1.5a5.2 5.2 0 0 0 1.7-1l1.4.6a.4.4 0 0 0 .5-.2l1.1-1.9a.4.4 0 0 0-.1-.5L13.2 9z" />
+            </svg>
+            <span class="btn-label">接口设置</span>
+            <span id="settings-dot" class="badge-dot" hidden></span>
+          </button>
+          <button type="button" id="account-open" class="icon-btn icon-only" title="账号与存储位置" aria-label="账号与存储位置" hidden>
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="8" cy="5.5" r="2.6" />
+              <path d="M3 13.5c.6-2.4 2.5-3.8 5-3.8s4.4 1.4 5 3.8" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <p id="service" class="service-banner" aria-live="polite">正在连接工作台…</p>
+
+      <div id="notice" class="toast" hidden>
+        <span id="notice-text" role="status"></span>
+        <div class="toast-actions">
+          <button id="undo-recipe" type="button" class="toast-btn" hidden>撤销填入</button>
+          <button id="notice-close" type="button" class="toast-close" title="关闭提示" aria-label="关闭提示">×</button>
+        </div>
+      </div>
+
+      <button id="reconnect" type="button" class="full-btn" hidden>重新连接工作台</button>
+
+      <form id="auth" class="surface-card auth-card" hidden>
+        <div class="card-head">
+          <h2>登录图像工作台</h2>
+          <p class="sub">使用本机或团队账号保存加密的 API 配置与生成记录。</p>
+        </div>
+        <label class="field-label">
+          <span>用户名</span>
+          <input
+            id="username"
+            autocomplete="username"
+            minlength="3"
+            maxlength="32"
+            placeholder="3–32 位字母、数字或 . _ -"
+            aria-describedby="auth-help"
+            required
+          />
+        </label>
+        <label class="field-label" for="password"><span>密码</span></label>
+        <div class="auth-password">
+          <input
+            id="password"
+            type="password"
+            autocomplete="current-password"
+            maxlength="128"
+            placeholder="输入登录密码"
+            required
+          />
+          <button type="button" id="show-password" class="quiet" aria-pressed="false" aria-controls="password" aria-label="显示密码">显示</button>
+        </div>
+        <div id="membership-register" hidden>
+          <label class="field-label" for="confirm-password"><span>确认密码</span></label>
+          <input id="confirm-password" type="password" autocomplete="new-password" maxlength="128" placeholder="再次输入密码" />
+          <label class="field-label">
+            <span>邮箱</span>
+            <input id="register-email" type="email" maxlength="254" autocomplete="email" placeholder="邮箱和手机号至少填一项" />
+          </label>
+          <label class="field-label">
+            <span>手机号</span>
+            <input id="register-phone" type="tel" maxlength="16" autocomplete="tel" placeholder="11 位手机号，可与邮箱同时填写" />
+          </label>
+        </div>
+        <div class="login-options">
+          <label class="check-row"><input type="checkbox" id="remember-login" /><span>记住账号密码</span></label>
+          <label class="check-row"><input type="checkbox" id="auto-login" /><span>自动登录</span></label>
+        </div>
+        <div class="auth-actions">
+          <button type="submit" class="primary full-btn">登录工作台</button>
+          <button type="button" id="register" class="quiet full-btn">新用户注册并登录</button>
+        </div>
+        <small id="auth-help" class="muted">新账号以字母或数字开头；注册密码至少 10 位。</small>
+      </form>
+
+      <section id="studio" hidden>
+        <div id="ps-source" class="ps-bar">
+          <button id="read" type="button" class="ps-capsule" title="点击读取或刷新 Photoshop 当前文档与选区">
+            <span id="ps-dot" class="ps-dot" aria-hidden="true"></span>
+            <span id="source" class="ps-text">点击读取 Photoshop 当前文档</span>
+            <span class="ps-refresh" aria-hidden="true">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M13.2 8a5.2 5.2 0 1 1-1.3-3.5" />
+                <path d="M13.5 2.5v2.6h-2.6" />
+              </svg>
+            </span>
+          </button>
+        </div>
+
+        <nav id="tabs" class="main-tabs" aria-label="工作区">
+          <button type="button" id="tab-compose" aria-controls="compose" aria-pressed="true">创作</button>
+          <button type="button" id="tab-agent" aria-controls="agent" aria-pressed="false">设计 Agent</button>
+          <button type="button" id="tab-results" aria-controls="results" aria-pressed="false">
+            <span>结果</span><span id="job-total" class="tab-badge"></span>
+          </button>
+        </nav>
+
+        <details id="quick-studio" class="fold quick-studio-fold">
+          <summary><span>⚡ PS 快捷工坊</span><small class="fold-meta">本机执行 · 免模型</small></summary>
+          <div class="fold-body">
+            <div id="quick-studio-grid" class="quick-grid" role="group" aria-label="Photoshop 快捷工坊">
+              <button type="button" class="quick-tile" data-quick="contact_shadow" title="在当前图层下方生成柔和椭圆接地阴影图层">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="4" y="2.5" width="8" height="7" rx="1.5" />
+                  <ellipse cx="8" cy="12.5" rx="5.5" ry="1.5" />
+                </svg>
+                <span>落地阴影</span>
+              </button>
+              <button type="button" class="quick-tile" data-quick="gradient_scrim" title="生成底部暗角渐变层，提升浅色标题与文案可读性">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="2" y="2.5" width="12" height="11" rx="1.5" />
+                  <path d="M2.5 9.5h11M2.5 11.5h11" />
+                </svg>
+                <span>暗角衬底</span>
+              </button>
+              <button type="button" class="quick-tile" data-quick="dodge_burn" title="建立剪贴提亮与压暗双曲线组（蒙版擦涂立体光影）">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="2.2" y="2.2" width="11.6" height="11.6" rx="1.5" />
+                  <path d="M3.5 12.2C6 11.8 6.8 6.8 8 6.8s2.2-2.8 4.5-3.2" />
+                </svg>
+                <span>双曲线光影</span>
+              </button>
+              <button type="button" class="quick-tile" data-quick="high_pass_sharpen" title="盖印可见图层并建立线性光高反差保留质感锐化层">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M8 2.2L13.5 12.8H2.5L8 2.2z" />
+                  <path d="M8 6.5v3.2" />
+                </svg>
+                <span>质感锐化</span>
+              </button>
+              <button type="button" class="quick-tile" data-quick="frequency_split" title="在 RGB 8 位或 16 位图像上分别修整色调和纹理">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M2 5.5c2 0 2-2.5 4-2.5s2 5 4 5 2-2.5 4-2.5" />
+                  <path d="M2 11c2.5-1.5 9.5 1.5 12 0" />
+                </svg>
+                <span>高低频磨皮</span>
+              </button>
+              <button type="button" class="quick-tile" data-quick="layout_guides" title="一键添加安全边距、中心十字与三分构图参考线">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="2.2" y="2.2" width="11.6" height="11.6" rx="1.2" />
+                  <path d="M6 2.5v11M10 2.5v11M2.5 6h11M2.5 10h11" />
+                </svg>
+                <span>三分参考线</span>
+              </button>
+              <button type="button" class="quick-tile" data-quick="quick_export_png" title="导出当前画布为 sRGB PNG，保留 RGB 图像的 8 位或 16 位精度">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M8 2.5v7M5.5 7L8 9.8 10.5 7" />
+                  <path d="M2.5 10.5v2a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-2" />
+                </svg>
+                <span>导高清 PNG</span>
+              </button>
+              <button type="button" class="quick-tile" data-quick="undo_last" title="回退 Photoshop 当前文档的最近一步操作历史">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4.5 6.5H10a3.5 3.5 0 1 1 0 7H7" />
+                  <path d="M6.8 4L4 6.5 6.8 9" />
+                </svg>
+                <span>撤销上一步</span>
+              </button>
+            </div>
+          </div>
+        </details>
+
+        <section id="compose" aria-labelledby="tab-compose">
+          <form id="create">
+            <div class="model-switch-bar" id="compose-model-bar">
+              <span class="model-role-tag">生图</span>
+              <select id="quick-image-select" aria-label="快速切换生图模型"></select>
+              <button type="button" id="quick-image-manage" class="icon-btn icon-only" title="管理服务商与生图模型" aria-label="管理服务商与生图模型">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" />
+                  <circle cx="5.5" cy="4.5" r="1.3" fill="currentColor" />
+                  <circle cx="10.5" cy="8" r="1.3" fill="currentColor" />
+                  <circle cx="6.5" cy="11.5" r="1.3" fill="currentColor" />
+                </svg>
+              </button>
+            </div>
+
+            <select id="mode" class="sr-only" tabindex="-1" aria-label="工作模式">
+              <option value="retouch">选区重绘</option>
+              <option value="generate">文生图</option>
+              <option value="reference">参考生图</option>
+              <option value="cutout">图层抠图</option>
+              <option value="split">图层拆分</option>
+              <option value="series">套系生成</option>
+              <option value="batch">批量处理</option>
+            </select>
+
+            <div id="mode-grid" class="mode-grid" role="group" aria-label="选择工作模式">
+              <button type="button" class="mode-tile" data-mode="retouch" aria-pressed="true" title="读取 PS 当前选区与蒙版进行局部重绘">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="2" y="2" width="8.5" height="8.5" rx="1.5" stroke-dasharray="2 1.8" />
+                  <path d="M9.5 13.5l4-4-2-2-4 4-.5 2.5 2.5-.5z" />
+                </svg>
+                <span>选区重绘</span>
+              </button>
+              <button type="button" class="mode-tile" data-mode="generate" aria-pressed="false" title="根据提示词直接生成全新图像">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="2" y="2.5" width="12" height="11" rx="2" />
+                  <path d="M8 5l.7 1.8L10.5 7.5l-1.8.7L8 10l-.7-1.8L5.5 7.5l1.8-.7L8 5z" />
+                </svg>
+                <span>文生图</span>
+              </button>
+              <button type="button" class="mode-tile" data-mode="reference" aria-pressed="false" title="结合最多 4 张参考图生成新画面">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="4.5" y="2" width="9.5" height="9.5" rx="1.5" />
+                  <path d="M2 5.5v7A1.5 1.5 0 0 0 3.5 14h7" />
+                  <circle cx="7.8" cy="5.3" r="1" />
+                  <path d="M5 10l2.5-2.3 2 1.8 2-2.2 2.5 2.7" />
+                </svg>
+                <span>参考生图</span>
+              </button>
+              <button type="button" class="mode-tile" data-mode="cutout" aria-pressed="false" title="本机识别主体并创建可编辑图层蒙版（无需生图模型）">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="5" cy="5" r="2" />
+                  <circle cx="5" cy="11" r="2" />
+                  <path d="M6.6 6.2L13.5 12M6.6 9.8L13.5 4" />
+                </svg>
+                <span>图层抠图</span>
+              </button>
+              <button type="button" class="mode-tile" data-mode="split" aria-pressed="false" title="将画面拆分为独立可移动图层并补全背景">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M8 2L2 5.2 8 8.4l6-3.2L8 2z" />
+                  <path d="M2 8.2L8 11.4l6-3.2" />
+                  <path d="M2 11.2L8 14.4l6-3.2" />
+                </svg>
+                <span>图层拆分</span>
+              </button>
+              <button type="button" class="mode-tile" data-mode="series" aria-pressed="false" title="同一风格下按多行要求生成 2–8 张套图">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="2" y="2" width="5" height="5" rx="1" />
+                  <rect x="9" y="2" width="5" height="5" rx="1" />
+                  <rect x="2" y="9" width="5" height="5" rx="1" />
+                  <rect x="9" y="9" width="5" height="5" rx="1" />
+                </svg>
+                <span>套系生成</span>
+              </button>
+              <button type="button" class="mode-tile" data-mode="batch" aria-pressed="false" title="对最多 8 张图片执行相同提示词批处理">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M9 2L4 9h4l-1 5 5-7H8l1-5z" />
+                </svg>
+                <span>批量处理</span>
+              </button>
+            </div>
+
+            <div id="split-source-row" class="strip surface-strip" hidden>
+              <label for="split-source">拆分范围</label>
+              <select id="split-source">
+                <option value="auto">自动（分层稿保留原图层）</option>
+                <option value="layer">仅拆当前图层</option>
+                <option value="composite">按可见画面重拆</option>
+              </select>
+              <label for="split-elements">指定物件（选填）</label>
+              <textarea id="split-elements" rows="2" maxlength="3104" placeholder="每行一个物件，例如包身或可拆肩带"></textarea>
+              <label id="split-background-row" hidden><input id="split-background" type="checkbox" /> 同时重建干净背景</label>
+              <label for="split-size">素材生成画幅</label>
+              <select id="split-size"><option value="auto">由模型决定</option></select>
+              <input id="split-custom-size" type="text" maxlength="9" placeholder="例如 1024x1024" aria-label="填写模型支持的宽x高" hidden />
+            </div>
+
+            <div id="prompt-block" class="surface-card prompt-card">
+              <div class="heading">
+                <label for="prompt" id="prompt-label" class="card-label">提示词</label>
+                <div class="tools">
+                  <button id="prompt-native" class="tool-icon-btn" type="button" title="系统输入：在 Photoshop 弹窗中输入提示词" aria-label="系统输入" hidden>
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="1.5" y="3.5" width="13" height="9" rx="1.5" />
+                      <path d="M4.5 6.5h1M7.5 6.5h1M10.5 6.5h1M5 9.8h6" />
+                    </svg>
+                  </button>
+                  <button id="prompt-expand" class="tool-icon-btn" type="button" title="全屏展开编辑提示词" aria-label="展开编辑">
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M10 2.5h3.5V6M6 13.5H2.5V10M13.5 2.5L9.2 6.8M2.5 13.5l4.3-4.3" />
+                    </svg>
+                  </button>
+                  <button id="prompt-clear" class="tool-icon-btn" type="button" title="清空提示词" aria-label="清空提示词">
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M3 4.5h10M6 4.5V3h4v1.5M5 4.5l.6 8.5h4.8L11 4.5" />
+                    </svg>
+                  </button>
+                  <span class="agent-shortcut" title="Ctrl + Enter 生成，Enter 换行" aria-hidden="true">Ctrl ↵</span>
+                </div>
+              </div>
+              <textarea
+                id="prompt"
+                rows="3"
+                maxlength="6000"
+                aria-keyshortcuts="Control+Enter Meta+Enter"
+                placeholder="描述希望改变的区域、材质或颜色（支持拖拽或粘贴参考图）…"
+              ></textarea>
+              <details id="writer-details" class="fold writer-details">
+                <summary>写词助手选项</summary>
+                <div class="fold-body">
+                  <label class="field-label" for="writer-instruction">
+                    <span>本轮续改要求</span>
+                    <textarea id="writer-instruction" rows="2" maxlength="2000" placeholder="例如：只改成侧逆光，保留其他内容"></textarea>
+                  </label>
+                  <div class="actions">
+                    <button id="writer-add-files" type="button" class="chip-btn">添加写词参考图</button>
+                    <input id="writer-files" type="file" multiple accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" hidden />
+                  </div>
+                  <label id="writer-include-row" class="check-line" hidden>
+                    <input id="writer-include" type="checkbox" />
+                    <span>同时使用创作区的参考图</span>
+                  </label>
+                  <p id="writer-count" class="muted"></p>
+                  <div id="writer-refs"></div>
+                </div>
+              </details>
+              <div class="prompt-foot">
+                <div class="prompt-actions">
+                  <button type="button" id="rewrite" class="chip-btn" disabled>
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M3 13l7.5-7.5M11.5 2.5l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6.6-1.4z" />
+                    </svg>
+                    <span>整理提示词</span>
+                  </button>
+                  <button type="button" id="library-open" class="chip-btn" title="打开收藏的常用提示词库">
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M4 2.5h8a1 1 0 0 1 1 1v10l-5-2.8L3 13.5v-10a1 1 0 0 1 1-1z" />
+                    </svg>
+                    <span>提示词库</span>
+                  </button>
+                </div>
+                <span id="prompt-count" class="char-count" aria-label="提示词字数"></span>
+              </div>
+            </div>
+
+            <div id="series-row" class="surface-card prompt-card" hidden>
+              <div class="heading">
+                <label for="series-lines" class="card-label">逐张提示词 <small id="series-count" class="muted"></small></label>
+              </div>
+              <textarea
+                id="series-lines"
+                rows="4"
+                placeholder="每行一张，填写 2–8 行具体画面要求"
+              ></textarea>
+              <div id="series-page-refs" aria-label="逐页参考图"></div>
+              <label for="series-layout" class="card-label">套系排版</label>
+              <select id="series-layout">
+                <option value="new">新建长图文档</option>
+                <option value="document">当前文档或所选画板</option>
+              </select>
+            </div>
+
+            <details id="ref-block" class="fold">
+              <summary><span id="ref-heading">参考图</span><small id="ref-count" class="fold-meta"></small></summary>
+              <div class="fold-body">
+                <div id="ref-list"></div>
+                <div class="ref-actions">
+                  <button type="button" id="ref-ps" class="quiet">＋ 从 PS 取图</button>
+                  <select id="ref-scope" aria-label="PS 取图范围" title="PS 取图范围">
+                    <option value="auto">自动</option>
+                    <option value="layer">整层</option>
+                    <option value="selection">可见合成 · 精确选区</option>
+                    <option value="layerSelection">当前层 · 选区矩形</option>
+                  </select>
+                  <button type="button" id="ref-disk" class="quiet">从文件添加</button>
+                </div>
+                <input
+                  id="files"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  multiple
+                  hidden
+                />
+                <small id="ref-help" class="muted block-note"></small>
+                <small id="ref-restore" class="warn-note" hidden>
+                  <span id="ref-restore-text"></span>
+                  <button type="button" id="ref-dismiss" class="link">忽略上次的附件</button>
+                </small>
+              </div>
+            </details>
+
+            <details class="parameters fold" id="image-parameters">
+              <summary><span>输出设置</span><small id="parameter-summary" class="fold-meta"></small></summary>
+              <div class="fold-body">
+                <div id="count-row" class="strip">
+                  <span id="count-label">数量</span>
+                  <div class="seg" id="count" role="group" aria-labelledby="count-label">
+                    <button type="button" data-value="1" aria-pressed="true">1 张</button>
+                    <button type="button" data-value="2" aria-pressed="false">2 张</button>
+                    <button type="button" data-value="3" aria-pressed="false">3 张</button>
+                  </div>
+                </div>
+                <div id="ratio-row" class="strip">
+                  <label for="ratio">比例</label>
+                  <select id="ratio"></select>
+                </div>
+                <div id="size-row" class="strip">
+                  <span id="size-label">尺寸</span>
+                  <div id="size" class="seg" role="group" aria-labelledby="size-label">
+                    <button type="button" data-value="1" aria-pressed="true">1K</button>
+                    <button type="button" data-value="2" aria-pressed="false">2K</button>
+                    <button type="button" data-value="4" aria-pressed="false">4K</button>
+                  </div>
+                </div>
+              </div>
+            </details>
+
+            <button type="button" id="config-shortcut" class="setup-guide-card" hidden>
+              <span class="guide-text" id="config-shortcut-label">尚未配置生图模型 · 点击添加 API 服务商</span>
+              <span class="guide-arrow" aria-hidden="true">→</span>
+            </button>
+
+            <p id="estimate" class="estimate-line"></p>
+            <details class="fold" id="mode-guide">
+              <summary>本功能用法与模型要求</summary>
+              <div class="fold-body"><p id="mode-help"></p><p id="model-support" class="muted"></p></div>
+            </details>
+            <p id="create-hint" class="hint" hidden></p>
+            <div id="dirty-bar" class="dirty-bar" hidden>
+              <button type="button" id="dirty-go-settings" class="chip-btn">前往设置保存</button>
+              <button type="button" id="dirty-discard" class="link">放弃未保存更改</button>
+            </div>
+
+            <button type="submit" class="primary generate" id="generate" disabled>
+              生成选区图像
+            </button>
+
+            <div id="compose-live" class="live-job-card" hidden>
+              <div class="live-job-row">
+                <div class="live-job-info">
+                  <strong id="compose-live-title">正在生成…</strong>
+                  <small id="compose-live-detail" class="muted"></small>
+                </div>
+                <img id="compose-live-thumb" class="live-job-thumb" alt="" hidden />
+              </div>
+              <progress id="compose-live-progress" aria-label="当前任务进度" hidden></progress>
+              <div class="live-job-actions">
+                <button type="button" id="compose-live-apply" class="primary small-btn" hidden>回贴到 PS</button>
+                <button type="button" id="compose-live-open" class="quiet small-btn">查看结果详情 →</button>
+              </div>
+            </div>
+          </form>
+        </section>
+
+        <section id="agent" aria-labelledby="tab-agent" hidden>
+          <div class="model-switch-bar">
+            <span class="model-role-tag">文本</span>
+            <select id="quick-vision-select" aria-label="快速切换文本或视觉模型"></select>
+            <button type="button" id="agent-settings" class="icon-btn icon-only" title="管理文本与视觉模型设置" aria-label="模型设置">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" />
+                <circle cx="5.5" cy="4.5" r="1.3" fill="currentColor" />
+                <circle cx="10.5" cy="8" r="1.3" fill="currentColor" />
+                <circle cx="6.5" cy="11.5" r="1.3" fill="currentColor" />
+              </svg>
+            </button>
+          </div>
+          <span id="agent-model" class="sr-only"></span>
+
+          <div class="agent-heading">
+            <div class="seg agent-intent" role="group" aria-label="本轮工作方式">
+              <button type="button" id="agent-execute" aria-pressed="true">执行设计</button>
+              <button type="button" id="agent-advise" aria-pressed="false">只给建议</button>
+            </div>
+            <button type="button" id="agent-history-toggle" aria-controls="agent-history" aria-expanded="false" class="chip-btn">最近对话</button>
+          </div>
+
+          <div id="agent-history" class="surface-card" aria-label="最近对话" hidden>
+            <div class="agent-history-tools">
+              <button type="button" id="agent-new" class="link" hidden>＋ 新对话</button>
+              <button type="button" id="agent-restore-chat" class="link" hidden>返回上次对话</button>
+            </div>
+            <p id="agent-history-status" class="muted" role="status"></p>
+            <button type="button" id="agent-history-retry" class="link" hidden>重新读取</button>
+            <div id="agent-history-list"></div>
+          </div>
+
+          <div id="agent-log" role="region" aria-label="设计对话" tabindex="0" hidden></div>
+          <span id="agent-announcement" class="sr-only" role="status" aria-live="polite"></span>
+
+          <form id="agent-form">
+            <div class="surface-card agent-composer">
+              <div class="heading">
+                <label for="agent-prompt" id="agent-prompt-label" class="card-label">设计指令</label>
+                <div class="tools">
+                  <button id="agent-native" class="tool-icon-btn" type="button" title="系统输入：在 Photoshop 弹窗中编辑设计指令" aria-label="系统输入" hidden>
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="1.5" y="3.5" width="13" height="9" rx="1.5" />
+                      <path d="M4.5 6.5h1M7.5 6.5h1M10.5 6.5h1M5 9.8h6" />
+                    </svg>
+                  </button>
+                  <span class="agent-shortcut" title="Ctrl + Enter 发送，Enter 换行" aria-hidden="true">Ctrl ↵</span>
+                </div>
+              </div>
+              <textarea id="agent-prompt" maxlength="6000" rows="3" aria-keyshortcuts="Control+Enter Meta+Enter" placeholder="把商品居中，保留原尺寸和阴影…" required></textarea>
+              <div class="agent-quick" id="agent-quick" aria-label="填入示例">
+                <button type="button" id="agent-quick-a"></button>
+                <button type="button" id="agent-quick-b"></button>
+              </div>
+              <button type="button" id="agent-undo-template" class="link" hidden>撤销填入</button>
+              <label class="agent-option" id="agent-data-notice"><input type="checkbox" id="agent-data-consent" autocomplete="off" /><span id="agent-data-scope"></span></label>
+              <div class="agent-submit-row">
+                <div class="agent-reference">
+                  <input type="file" id="agent-ref-file" accept="image/png,image/jpeg,image/webp" hidden />
+                  <button type="button" class="chip-btn" id="agent-ref-add" title="选择一张 PNG、JPEG 或 WebP，最多 8 MiB">＋ 参考图</button>
+                  <button type="button" class="chip-btn" id="agent-ref-ps" title="读取 PS 当前选区或活动图层作为本轮参考图" hidden>从 PS 取图</button>
+                  <span id="agent-ref-name"></span>
+                  <button type="button" class="link" id="agent-ref-remove" hidden>移除</button>
+                </div>
+                <div class="agent-actions">
+                  <button type="submit" class="primary" id="agent-send" aria-describedby="agent-data-scope" disabled>在 PS 中执行</button>
+                  <button type="button" id="agent-stop" hidden>停止后续步骤</button>
+                  <button type="button" id="agent-reconnect" hidden>重新连接任务</button>
+                </div>
+              </div>
+              <small id="agent-ref-help" class="muted block-note" hidden></small>
+              <button type="button" class="link" id="agent-ref-allow" hidden>允许本轮看图</button>
+            </div>
+            <p id="agent-hint" class="hint" hidden></p>
+            <p id="agent-status" role="status" aria-live="polite"></p>
+
+            <details id="agent-options" class="fold">
+              <summary><span>图像与工具</span><small id="agent-options-summary" class="fold-meta"></small></summary>
+              <div class="fold-body">
+                <label class="agent-option"><input type="checkbox" id="agent-preview" /><span>本轮允许文本模型查看画布预览和参考图</span></label>
+                <label class="agent-option" id="agent-external-row" title="允许使用高级文字、曲线、蒙版和路径等工具。" hidden><input type="checkbox" id="agent-external" /><span>使用内置 Photoshop 增强工具</span></label>
+                <small id="agent-images" class="muted block-note"></small>
+                <small id="agent-next-options" class="muted block-note" hidden>更改将在下一条指令生效。</small>
+              </div>
+            </details>
+
+            <details id="agent-templates" class="fold">
+              <summary><span>常用设计指令</span><small class="fold-meta">点击填入</small></summary>
+              <div class="fold-body" id="agent-examples">
+                <fieldset id="agent-edit-examples">
+                  <legend>编辑当前文档</legend>
+                  <button type="button" data-example="将当前图层相对画布水平和垂直居中，保留原尺寸。">居中图层</button>
+                  <button type="button" data-example="将当前文档中要排列的三个或更多独立对象水平等间距分布，保持两端位置和各对象尺寸。对象不明确时先问我。">水平等间距</button>
+                  <button type="button" data-example="只提高当前图层的饱和度 12，使用剪贴到该层的色相/饱和度调整图层，保留其他图层原色。">单层调色</button>
+                  <button type="button" data-example="在当前文档中添加独立的可编辑标题「春日书市」，居中排版，保留已有文字和图层。">可编辑标题</button>
+                  <button type="button" data-example="读取当前画布尺寸、图层和文字，列出交付前要检查的项目。本轮只检查，不修改文档。">检查图层</button>
+                </fieldset>
+                <fieldset id="agent-advice-examples" hidden>
+                  <legend>设计评审</legend>
+                  <button type="button" data-example="针对当前文档给出两种标题排版方向，说明字号层级、对齐基准和适用场景。">标题方案</button>
+                  <button type="button" data-example="从手机用户的阅读顺序出发，指出最先需要突出和可以弱化的内容。">阅读顺序</button>
+                  <button type="button" data-example="为当前画面的配色提供两个方向，分别说明主体色、背景色和文字对比度。">配色方向</button>
+                </fieldset>
+                <fieldset id="agent-image-examples">
+                  <legend>图像生成与重绘</legend>
+                  <button type="button" data-example="为奶油白咖啡机做一张方形电商主图。突出机身曲线和金属出杯口，缩成手机缩略图也能看清商品，不添加价格或促销文案。">电商主图</button>
+                  <button type="button" data-example="精修当前人像选区。只淡化暂时性的痘印，保留皮肤纹理、五官和原有光线，把修改放在独立图层。">选区重绘</button>
+                </fieldset>
+                <small id="agent-image-examples-hint" class="muted block-note" hidden>在接口设置中配置生图模型后可使用。</small>
+              </div>
+            </details>
+
+            <details id="agent-preflight" class="fold">
+              <summary><span>交付检查</span><small class="fold-meta">本机 · 免模型</small></summary>
+              <div class="fold-body agent-preflight-body">
+                <button type="button" id="agent-check" class="quiet">检查当前文档</button>
+                <p id="agent-check-status" class="muted" role="status"></p>
+                <div id="agent-check-result"></div>
+              </div>
+            </details>
+          </form>
+        </section>
+
+        <section id="results" aria-labelledby="tab-results" hidden>
+          <div class="heading section-head">
+            <h2>生成与任务记录</h2>
+            <button id="refresh" type="button" class="chip-btn" title="刷新任务列表">刷新</button>
+          </div>
+
+          <select id="history" class="sr-only" tabindex="-1" aria-label="选择任务" hidden></select>
+
+          <div id="results-empty" class="empty-state">
+            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="4" y="6" width="24" height="20" rx="3" />
+              <circle cx="11.5" cy="13" r="2" />
+              <path d="M5 23l6.5-6 5 4.5 4.5-4 6 5.5" />
+            </svg>
+            <strong>暂无生成记录</strong>
+            <p>在「创作」页输入提示词或读取 PS 选区后提交，生成结果与参数都会保留在这里。</p>
+            <button type="button" id="empty-go-compose" class="quiet">前往创作</button>
+          </div>
+
+          <div id="history-list" class="history-list" role="listbox" aria-label="历史任务列表" hidden></div>
+
+          <div id="result-detail" class="surface-card result-detail" hidden>
+            <p id="result" role="status"></p>
+            <progress id="result-progress" aria-label="任务进度" hidden></progress>
+            <ul id="job-page-results" aria-label="逐项结果" hidden></ul>
+            <p id="suggestion" hidden></p>
+            <button type="button" id="adopt" class="primary full-btn" hidden>采用此提示词</button>
+
+            <div class="preview-wrap" id="preview-wrap" hidden>
+              <div class="preview-stage">
+                <img id="preview" alt="当前生成结果" />
+                <img id="source-preview" alt="生成时保存的原选区" hidden />
+              </div>
+              <div class="preview-caption">
+                <span id="preview-kind">候选图</span>
+                <button type="button" class="chip-btn" id="compare-source" aria-pressed="false" hidden>按住看原选区</button>
+              </div>
+            </div>
+
+            <div id="candidate-choices" role="group" aria-label="选择候选图" hidden></div>
+            <ul id="split-layer-results" class="split-layer-results" aria-label="拆层结果" hidden></ul>
+            <div id="pager" class="pager" hidden>
+              <button type="button" id="previous" class="quiet">上一张</button>
+              <span id="page"></span>
+              <button type="button" id="next" class="quiet">下一张</button>
+            </div>
+            <small id="output-name" class="muted block-note" hidden></small>
+            <button type="button" id="job-storage" class="link">查看缓存位置</button>
+            <input id="job-storage-path" type="text" readonly hidden aria-label="当前任务的本机缓存目录" />
+
+            <details id="opacity-settings" class="fold" hidden>
+              <summary><span>回贴不透明度</span><small id="opacity-value" class="fold-meta">100%</small></summary>
+              <div class="fold-body">
+                <label for="apply-opacity" class="muted">Photoshop 新图层不透明度</label>
+                <input type="range" id="apply-opacity" min="1" max="100" value="100" step="1" />
+              </div>
+            </details>
+
+            <div class="result-actions">
+              <button type="button" id="retry-layers" hidden>补做缺失图层</button>
+              <button id="apply" type="button" class="primary full-btn" hidden>回贴到 Photoshop</button>
+              <button id="series-new-document" type="button" class="quiet" hidden>改为排到新建长图</button>
+              <div class="result-sub-actions">
+                <button type="button" id="download" class="quiet" hidden>保存图片</button>
+                <button type="button" id="use-output-reference" class="quiet" hidden>用作参考</button>
+                <button type="button" id="open-output" class="quiet" hidden>在 PS 单独打开</button>
+                <button type="button" id="place-output" class="quiet" hidden>置入当前 PS 文档</button>
+                <button id="reuse-recipe" type="button" class="quiet" hidden>复用参数</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <section id="account-view" class="settings-page" hidden>
+        <div class="heading settings-topbar">
+          <h2>工作台设置</h2>
+          <button id="account-close" type="button" class="chip-btn">← 返回工作台</button>
+        </div>
+
+        <div class="settings-nav" role="group" aria-label="设置分区">
+          <button type="button" data-settings-tab="api" aria-pressed="true">接口与模型</button>
+          <button type="button" data-settings-tab="storage" aria-pressed="false">存储与账号</button>
+          <button type="button" data-settings-tab="feedback" aria-pressed="false">消息与反馈</button>
+        </div>
+
+        <div id="settings-pane-api" class="settings-pane">
+          <div id="platform-managed-banner" class="surface-card info-banner" hidden>
+            <div class="heading">
+              <strong id="platform-banner-title">当前使用 WD 平台托管渠道</strong>
+              <button type="button" id="wd-slot-switch" class="chip-btn" hidden>切换到自定义 API</button>
+            </div>
+            <p id="platform-banner-desc" class="muted">生图与文本模型由已登录的平台账号自动分配。</p>
+          </div>
+
+          <div id="membership-lock-banner" class="surface-card info-banner" hidden>
+            <strong>接口地址已锁定</strong>
+            <p id="membership-lock-text" class="muted">请填写你在中转站获取的 Key。普通用户不能改接口地址。</p>
+          </div>
+
+          <section id="providers-section" class="surface-card">
+            <div class="heading card-head-inline">
+              <div>
+                <h3>API 服务商列表</h3>
+                <p class="sub">可添加最多 64 个 OpenAI 兼容接口。Grok 使用 https://api.x.ai/v1，Key 只保存在本机。</p>
+              </div>
+              <button type="button" id="prov-preset-grok" class="quiet small-btn">填入 Grok</button>
+              <button type="button" id="provider-add-open" class="primary small-btn">＋ 添加</button>
+            </div>
+
+            <form id="provider-form" class="provider-editor" hidden>
+              <div class="heading">
+                <strong id="provider-form-title">添加服务商</strong>
+                <button type="button" id="provider-form-cancel" class="link">取消</button>
+              </div>
+              <input type="hidden" id="prov-id" />
+              <label class="field-label">
+                <span>服务商名称</span>
+                <input id="prov-name" maxlength="64" placeholder="如：主力中转 / 火山方舟 / 阿里百炼（留空取域名）" />
+              </label>
+              <label class="field-label">
+                <span>协议类型</span>
+                <select id="prov-protocol">
+                  <option value="openai">OpenAI 兼容（主流中转 / 火山 / 百炼）</option>
+                </select>
+              </label>
+              <label class="field-label">
+                <span>API 地址</span>
+                <input id="prov-url" maxlength="1024" spellcheck="false" placeholder="https://api.example.com/v1 或域名" required />
+              </label>
+              <label class="field-label" for="prov-key"><span>API Key（使用 Windows DPAPI 本机加密）</span></label>
+              <div class="auth-password">
+                <input id="prov-key" type="password" autocomplete="off" placeholder="粘贴 sk-... 密钥" />
+                <button type="button" id="prov-key-toggle" class="quiet" aria-pressed="false">显示</button>
+              </div>
+              <label id="prov-clear-key-row" class="check-row small-check" hidden>
+                <input type="checkbox" id="prov-clear-key" /><span>清除已保存的 API Key</span>
+              </label>
+
+              <div class="prov-test-bar">
+                <button type="button" id="prov-test-btn" class="quiet">⚡ 测试连接并拉取模型</button>
+                <small id="prov-test-status" class="muted" role="status"></small>
+              </div>
+
+              <div id="prov-quick-assign" class="prov-quick-assign" hidden>
+                <label class="field-label">
+                  <span>顺便设为默认生图模型（选填）</span>
+                  <select id="prov-assign-image"></select>
+                </label>
+                <label class="field-label">
+                  <span>顺便设为默认文本模型（选填）</span>
+                  <select id="prov-assign-vision"></select>
+                </label>
+              </div>
+
+              <div class="actions">
+                <button type="submit" id="prov-save-btn" class="primary">保存服务商</button>
+              </div>
+            </form>
+
+            <div id="provider-list" class="provider-list"></div>
+          </section>
+
+          <section id="role-assignment-card" class="surface-card">
+            <div class="card-head">
+              <h3>默认模型指派</h3>
+              <p class="sub">生图和文本可共用同一个服务商与 API Key，无需重复填写。</p>
+            </div>
+
+            <div class="role-assign-block">
+              <div class="heading">
+                <span class="role-badge">生图模型</span>
+                <button type="button" id="pick-image-model-btn" class="link" aria-expanded="false">从目录选模型</button>
+              </div>
+              <div class="assign-grid">
+                <label class="field-label">
+                  <span>服务商</span>
+                  <select id="sel-image-provider"></select>
+                </label>
+                <label class="field-label">
+                  <span>模型 ID（可从目录点选或直接输入）</span>
+                  <input id="sel-image-model" maxlength="128" spellcheck="false" placeholder="如 gpt-image-2.5 / seedream-4.0" />
+                </label>
+              </div>
+              <div id="sel-image-picker" class="model-picker" hidden>
+                <div class="picker-tools">
+                  <input type="search" id="sel-image-search" placeholder="搜索生图模型名称或 ID" autocomplete="off" />
+                  <button type="button" id="sel-image-refresh" class="chip-btn">拉取最新</button>
+                </div>
+                <label class="check-row small-check"><input id="sel-image-all" type="checkbox" /><span>显示全部类型</span></label>
+                <div id="sel-image-choices" class="model-choices"></div>
+                <small id="sel-image-status" class="muted block-note" role="status"></small>
+              </div>
+            </div>
+
+            <div class="role-assign-block">
+              <div class="heading">
+                <span class="role-badge secondary">文本 / 视觉模型（选填）</span>
+                <button type="button" id="pick-vision-model-btn" class="link" aria-expanded="false">从目录选模型</button>
+              </div>
+              <div class="assign-grid">
+                <label class="field-label">
+                  <span>服务商</span>
+                  <select id="sel-vision-provider"></select>
+                </label>
+                <label class="field-label">
+                  <span>模型 ID（用于设计 Agent 与提示词整理）</span>
+                  <input id="sel-vision-model" maxlength="128" spellcheck="false" placeholder="如 gpt-4o / claude-sonnet / qwen-vl-max" />
+                </label>
+              </div>
+              <div id="sel-vision-picker" class="model-picker" hidden>
+                <div class="picker-tools">
+                  <input type="search" id="sel-vision-search" placeholder="搜索文本或视觉模型" autocomplete="off" />
+                  <button type="button" id="sel-vision-refresh" class="chip-btn">拉取最新</button>
+                </div>
+                <label class="check-row small-check"><input id="sel-vision-all" type="checkbox" /><span>显示全部类型</span></label>
+                <div id="sel-vision-choices" class="model-choices"></div>
+                <small id="sel-vision-status" class="muted block-note" role="status"></small>
+              </div>
+            </div>
+
+            <div class="assign-footer">
+              <small id="selection-dirty-hint" class="warn-note" hidden>模型指派有未保存的更改</small>
+              <div class="actions">
+                <button type="button" id="save-selection-btn" class="primary">保存模型指派</button>
+                <button type="button" id="reset-selection-btn" class="quiet" hidden>撤销</button>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div id="settings-pane-storage" class="settings-pane" hidden>
+          <section class="surface-card account-section">
+            <div class="heading">
+              <h3>图片保存位置</h3>
+              <button id="choose-folder" type="button" class="chip-btn">选择文件夹</button>
+            </div>
+            <div id="folder" class="path"></div>
+            <form id="folder-form" hidden>
+              <label class="field-label">
+                <span>本机文件夹路径</span>
+                <input id="folder-input" placeholder="输入现有文件夹的完整路径" required />
+              </label>
+              <button type="submit" class="primary small-btn">保存位置</button>
+            </form>
+          </section>
+
+          <section id="membership-card" class="surface-card account-section" hidden>
+            <h3>会员</h3>
+            <dl class="meta-list">
+              <div>
+                <dt>当前权益</dt>
+                <dd id="membership-plan"></dd>
+              </div>
+              <div>
+                <dt>今日额度</dt>
+                <dd id="membership-quota"></dd>
+              </div>
+            </dl>
+            <form id="redeem-form">
+              <label class="field-label">
+                <span>卡密</span>
+                <input id="redeem-code" maxlength="128" spellcheck="false" autocomplete="off" placeholder="输入卡密，绑定这台电脑" />
+              </label>
+              <button type="submit" class="primary small-btn">兑换并绑定</button>
+            </form>
+            <a id="membership-shop" class="link" hidden target="_blank" rel="noreferrer">购买卡密</a>
+          </section>
+
+          <section class="surface-card account-section">
+            <h3>账号与版本信息</h3>
+            <dl class="meta-list">
+              <div>
+                <dt>当前登录账号</dt>
+                <dd id="account-name"></dd>
+              </div>
+              <div>
+                <dt>面板版本</dt>
+                <dd id="account-version"></dd>
+              </div>
+            </dl>
+            <button id="logout" type="button" class="danger-btn full-btn" hidden>退出当前账号</button>
+          </section>
+        </div>
+
+        <div id="settings-pane-feedback" class="settings-pane" hidden>
+          <section class="surface-card account-section">
+            <h3>工作台消息</h3>
+            <div id="messages" class="notes-box"></div>
+          </section>
+
+          <section class="surface-card account-section">
+            <h3>使用反馈</h3>
+            <form id="feedback-form">
+              <label class="field-label">
+                <span>记录问题或改进建议（保存在本机）</span>
+                <textarea id="feedback-text" rows="3" maxlength="2000" placeholder="描述遇到的问题、期望增加的模型或操作体验…" required></textarea>
+              </label>
+              <button type="submit" class="primary small-btn">保存到本机</button>
+              <button type="button" class="link" id="feedback-copy">复制反馈模板</button>
+            </form>
+            <small class="muted block-note">请把复制的模板发回收到内测邀请或安装包的原渠道。模板包含版本和你写的问题描述，请先移除个人信息和密钥。</small>
+            <textarea id="feedback-share-text" readonly rows="4" aria-label="待转交的反馈模板" hidden></textarea>
+            <div id="feedback-list" class="notes-box"></div>
+          </section>
+        </div>
+      </section>
+
+      <section id="library" class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="library-title" hidden>
+        <div class="heading modal-head">
+          <h2 id="library-title">我的提示词库</h2>
+          <button type="button" id="library-close" class="chip-btn">返回创作</button>
+        </div>
+        <div class="library-body">
+          <button type="button" id="library-add" class="primary full-btn">＋ 收藏当前提示词</button>
+          <div class="library-controls">
+            <input type="search" id="library-search" class="library-search" aria-label="搜索提示词" placeholder="搜索名称、分组或正文…" autocomplete="off" />
+            <select id="library-group" aria-label="筛选模板分组"></select>
+          </div>
+          <div class="actions library-controls">
+            <button id="library-import" type="button" class="chip-btn" title="CSV 和 XLSX 使用名称、分组、提示词三列。XLSX 读取首张工作表。">预览导入表格</button>
+            <input id="library-file" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden />
+            <button id="library-export" type="button" class="chip-btn" title="导出当前分组中的收藏到设置的保存目录">导出收藏 CSV</button>
+          </div>
+          <p id="library-status" class="muted" role="status"></p>
+          <input id="library-export-path" type="text" readonly aria-label="CSV 保存路径" hidden />
+          <form id="library-form" class="library-item" hidden>
+            <label class="field-label"><span>名称</span><input id="library-name" maxlength="80" placeholder="选填，分组时必填" /></label>
+            <label class="field-label"><span>分组</span><input id="library-group-name" list="library-group-options" maxlength="48" placeholder="可输入新分组" /></label>
+            <datalist id="library-group-options"></datalist>
+            <label class="field-label"><span>提示词</span><textarea id="library-text" maxlength="6000" rows="4" required></textarea></label>
+            <div class="actions">
+              <button type="submit" class="primary small-btn">保存模板</button>
+              <button type="button" id="library-edit-cancel" class="quiet small-btn">取消</button>
+            </div>
+          </form>
+          <section id="library-preview" class="library-item" aria-labelledby="library-preview-title" hidden>
+            <h3 id="library-preview-title">导入预览</h3>
+            <p id="library-import-count"></p>
+            <div id="library-import-rows"></div>
+            <label class="field-label"><span>已有分组中的同名模板</span>
+              <select id="library-conflicts"><option value="skip">跳过冲突</option><option value="replace">用导入内容覆盖已有同名模板</option></select>
+            </label>
+            <div class="actions">
+              <button id="library-import-apply" type="button" class="primary small-btn">确认导入</button>
+              <button id="library-import-cancel" type="button" class="quiet small-btn">取消</button>
+            </div>
+          </section>
+          <div id="library-items" class="library-list"></div>
+        </div>
+      </section>
+
+      <section id="editor" class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="editor-title" hidden>
+        <div class="heading modal-head">
+          <h2 id="editor-title">全屏编辑提示词</h2>
+          <div class="tools">
+            <button type="button" id="editor-native" class="chip-btn" hidden>系统输入</button>
+            <button type="button" id="editor-close" class="chip-btn">取消</button>
+          </div>
+        </div>
+        <textarea id="editor-text" aria-label="编辑提示词" maxlength="6000"></textarea>
+        <small id="editor-status" class="muted" role="status"></small>
+        <button id="editor-save" type="button" class="primary full-btn">使用此提示词</button>
+      </section>
+    </main>
+  </body>
+</html>

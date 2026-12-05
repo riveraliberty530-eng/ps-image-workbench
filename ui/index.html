@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>PS 图像工作台</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#work-area">直接使用工具</a>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><i></i><b></b></span>
+      <span>PS 图像工作台</span>
+    </div>
+    <div class="header-actions">
+      <button class="connection button plain" id="photoshop-check" type="button">
+        <span class="status-dot" id="photoshop-dot"></span>
+        <span id="photoshop-status">检查 Photoshop</span>
+      </button>
+      <button class="button plain" id="settings-open" type="button">模型配置</button>
+      <button class="button account-button" id="account-open" type="button">登录</button>
+    </div>
+  </header>
+
+  <main class="frame">
+    <aside class="sidebar" aria-label="图像工具">
+      <nav id="tool-nav">
+        <div class="nav-group">
+          <div class="nav-heading"><h2>基础工具</h2></div>
+          <button class="tool" type="button" data-tool="generate" aria-current="page"><span class="tool-symbol" aria-hidden="true">✦</span><span>文生图</span></button>
+          <button class="tool" type="button" data-tool="reference"><span class="tool-symbol" aria-hidden="true">▣</span><span>图生图</span></button>
+          <button class="tool" type="button" data-tool="retouch"><span class="tool-symbol" aria-hidden="true">⌖</span><span>局部重绘</span></button>
+        </div>
+        <div class="nav-group advanced-nav">
+          <div class="nav-heading"><h2>进阶工具</h2><span class="tier-label" id="tier-label">双模型</span></div>
+          <button class="tool" type="button" data-tool="cutout"><span class="tool-symbol" aria-hidden="true">✂</span><span>一键抠图</span></button>
+          <button class="tool" type="button" data-tool="split"><span class="tool-symbol" aria-hidden="true">▱</span><span>图层拆分</span></button>
+          <button class="tool" type="button" data-tool="series"><span class="tool-symbol" aria-hidden="true">▥</span><span>套图生成</span></button>
+          <button class="tool" type="button" data-tool="batch"><span class="tool-symbol" aria-hidden="true">▦</span><span>批量处理</span></button>
+          <button class="tool" type="button" data-tool="prompt"><span class="tool-symbol" aria-hidden="true">¶</span><span>提示词助手</span></button>
+        </div>
+      </nav>
+      <section class="model-summary" aria-label="模型接入状态">
+        <div class="model-summary-row"><span class="status-dot" id="image-dot"></span><span>生图模型</span><strong id="image-status">未接入</strong></div>
+        <div class="model-summary-row"><span class="status-dot" id="vision-dot"></span><span>视觉理解</span><strong id="vision-status">未接入</strong></div>
+        <button type="button" class="button sidebar-setup" id="sidebar-settings">管理模型配置 <span aria-hidden="true">↗</span></button>
+      </section>
+    </aside>
+
+    <section class="workspace" id="work-area" aria-labelledby="tool-title">
+      <header class="workspace-heading">
+        <div>
+          <h1 id="tool-title">文生图</h1>
+          <p id="tool-description">描述你想做的画面，生成后预览并放入 Photoshop。</p>
+        </div>
+        <span class="tier-label workspace-tier" id="workspace-tier">基础</span>
+      </header>
+
+      <div id="gate-notice" class="notice" role="status" hidden>
+        <div>
+          <strong id="gate-title"></strong>
+          <p id="gate-detail"></p>
+        </div>
+        <button class="button small" id="gate-action" type="button"></button>
+      </div>
+
+      <div class="workspace-columns">
+        <div class="compose">
+          <section class="card">
+            <header class="card-heading">
+              <h2 id="compose-title">生成设置</h2>
+            </header>
+            <form id="job-form">
+              <div class="field" id="source-group" hidden>
+                <label for="job-source">输入来源</label>
+                <select id="job-source" name="source"></select>
+              </div>
+              <div class="field" id="file-group" hidden>
+                <label for="job-files">选择参考图</label>
+                <input type="file" id="job-files" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" aria-describedby="file-hint">
+                <p class="field-hint" id="file-hint"></p>
+                <ul id="file-list" class="file-list" aria-label="已选择的图片"></ul>
+              </div>
+              <div class="context-tile" id="source-context" hidden>
+                <span class="context-icon" aria-hidden="true">Ps</span>
+                <div>
+                  <strong id="source-context-title">Photoshop</strong>
+                  <p id="source-context-detail"></p>
+                </div>
+                <button class="button small ghost" id="source-check" type="button">刷新</button>
+              </div>
+              <div class="field" id="prompt-group">
+                <label for="job-prompt" id="prompt-label">提示词</label>
+                <textarea id="job-prompt" rows="7" placeholder="例如，一只深灰色帆布包，放在自然采光的浅色桌面上，保留真实布纹。" required maxlength="6000"></textarea>
+                <p class="field-hint" id="prompt-hint" hidden></p>
+              </div>
+              <div class="field" id="series-group" hidden>
+                <label for="series-prompts">套图提示词</label>
+                <textarea id="series-prompts" rows="7" placeholder="每行描述一张图。例如&#10;正面平视，浅灰背景&#10;近距离特写，突出金属扣件" maxlength="48014" aria-describedby="series-hint"></textarea>
+                <p class="field-hint" id="series-hint">填 2–8 条，每一行对应一张图，单条最多 6000 字。所选参考图会用于整组。</p>
+              </div>
+              <p class="form-error" id="job-error" role="alert" hidden></p>
+              <div class="compose-footer">
+                <p class="field-hint" id="job-usage"></p>
+                <button type="submit" class="button primary run-button" id="job-submit" disabled>生成图片 <span aria-hidden="true">↗</span></button>
+              </div>
+            </form>
+          </section>
+        </div>
+
+        <div class="review">
+          <section class="card output-card" aria-labelledby="result-title">
+            <header class="card-heading">
+              <h2 id="result-title">结果</h2>
+              <span id="result-status" class="status-pill" hidden></span>
+            </header>
+            <div class="result-body" id="result-body" aria-live="polite">
+              <div class="preview-empty">
+                <span class="preview-placeholder" aria-hidden="true"><b></b><i></i></span>
+                <p>这次的结果会显示在这里</p>
+              </div>
+            </div>
+          </section>
+
+          <section class="card history-card" aria-labelledby="history-title">
+            <header class="card-heading">
+              <h2 id="history-title">任务记录</h2>
+              <button class="button small ghost" id="history-refresh" type="button">刷新</button>
+            </header>
+            <ul class="job-list" id="job-list">
+              <li class="job-list-empty">暂无任务</li>
+            </ul>
+          </section>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog class="dialog settings-dialog" id="settings-dialog" aria-labelledby="settings-title">
+    <form id="settings-form">
+      <header class="dialog-heading">
+        <div>
+          <h2 id="settings-title">模型配置</h2>
+          <p>接入生图模型后可用基础工具。再接入视觉理解模型后开放进阶工具。</p>
+        </div>
+        <button class="button icon-button" type="button" data-close="settings-dialog" aria-label="关闭模型配置">×</button>
+      </header>
+      <div class="dialog-body settings-grid">
+        <fieldset class="model-config">
+          <legend>生图模型</legend>
+          <div class="field">
+            <label for="image-url">API 地址</label>
+            <input id="image-url" type="url" placeholder="https://api.x.ai/v1" inputmode="url" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="field">
+            <label for="image-model">模型 ID</label>
+            <input id="image-model" type="text" placeholder="gpt-image-2.5" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="field">
+            <label for="image-key">生图 API Key</label>
+            <input id="image-key" type="password" autocomplete="new-password" spellcheck="false">
+            <label class="toggle" id="remove-image-key-label" hidden><input id="remove-image-key" type="checkbox">移除已保存的生图 Key</label>
+          </div>
+        </fieldset>
+        <fieldset class="model-config">
+          <legend>视觉理解模型</legend>
+          <div class="field">
+            <label for="vision-url">API 地址</label>
+            <input id="vision-url" type="url" placeholder="https://api.x.ai/v1" inputmode="url" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="field">
+            <label for="vision-model">模型 ID</label>
+            <input id="vision-model" type="text" placeholder="可读取图片的聊天模型 ID" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="field">
+            <label for="vision-key">视觉 API Key</label>
+            <input id="vision-key" type="password" autocomplete="new-password" spellcheck="false">
+            <label class="toggle" id="remove-vision-key-label" hidden><input id="remove-vision-key" type="checkbox">移除已保存的视觉 Key</label>
+          </div>
+        </fieldset>
+        <p class="form-error" id="settings-error" role="alert" hidden></p>
+      </div>
+      <footer class="dialog-footer">
+        <button class="button ghost" type="button" data-close="settings-dialog">取消</button>
+        <button class="button primary" id="settings-save" type="submit">保存配置</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog class="dialog account-dialog" id="account-dialog" aria-labelledby="account-title">
+    <header class="dialog-heading">
+      <div><h2 id="account-title">登录工作台</h2><p id="account-mode"></p></div>
+      <button class="button icon-button" type="button" data-close="account-dialog" aria-label="关闭账号窗口">×</button>
+    </header>
+    <form id="account-form">
+      <div class="dialog-body">
+        <div class="field">
+          <label for="username">用户名</label>
+          <input id="username" name="username" autocomplete="username" required minlength="3" maxlength="32" spellcheck="false" aria-describedby="username-hint">
+          <p class="field-hint" id="username-hint" hidden>3–32 位英文、数字、点、下划线或连字符，以英文或数字开头。</p>
+        </div>
+        <div class="field">
+          <label for="password">密码</label>
+          <input type="password" id="password" name="password" autocomplete="current-password" required maxlength="128" aria-describedby="password-hint">
+          <p class="field-hint" id="password-hint" hidden>设置 10–128 个字符的密码。</p>
+        </div>
+        <p class="form-error" id="account-error" role="alert" hidden></p>
+      </div>
+      <footer class="dialog-footer">
+        <button class="button ghost" id="account-switch" type="button">创建账号</button>
+        <button class="button primary" id="account-submit" type="submit">登录</button>
+      </footer>
+    </form>
+    <div class="dialog-body account-signed-in" id="account-details" hidden>
+      <p>当前账号 <strong id="account-username"></strong></p>
+      <p class="form-error" id="account-logout-error" role="alert" hidden></p>
+      <button class="button" type="button" id="account-logout">退出登录</button>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+</body>
+</html>

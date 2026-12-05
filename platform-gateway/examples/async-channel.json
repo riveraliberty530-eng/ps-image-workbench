@@ -1,0 +1,25 @@
+{
+  "name": "async-studio",
+  "image": {
+    "protocol": "http-json",
+    "alias": "studio-async",
+    "model": "replace-with-vendor-model",
+    "baseUrl": "https://jobs.example.invalid/api",
+    "key": "__PROMPT__",
+    "mappings": {
+      "images/generations": {
+        "path": "jobs",
+        "body": { "model": "{{model}}", "prompt": "{{prompt}}" },
+        "poll": {
+          "id": "job.id",
+          "path": "jobs/{id}",
+          "status": "job.status",
+          "done": ["complete"],
+          "failed": ["error", "cancelled"],
+          "intervalMs": 1500
+        },
+        "result": { "url": "job.result.url" }
+      }
+    }
+  }
+}

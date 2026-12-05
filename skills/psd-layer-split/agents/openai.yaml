@@ -1,0 +1,4 @@
+interface:
+  display_name: "图片拆分为可编辑 PSD"
+  short_description: "海报/主图拆成对齐的可编辑分层 PSD（文字可编辑、物件完整可移动）"
+  default_prompt: "用 $psd-layer-split 把这张图拆成可编辑的分层 PSD。"

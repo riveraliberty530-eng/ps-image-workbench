@@ -1,0 +1,12 @@
+{
+  "name": "multipart-studio",
+  "image": {
+    "protocol": "adapter",
+    "adapter": "multipart-image",
+    "baseUrl": "https://images.example.invalid/private",
+    "key": "__PROMPT__",
+    "model": "replace-with-vendor-model",
+    "alias": "studio-multipart",
+    "operations": ["images/generations", "images/edits"]
+  }
+}

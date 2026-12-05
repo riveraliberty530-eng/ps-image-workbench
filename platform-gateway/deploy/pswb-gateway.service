@@ -1,0 +1,29 @@
+[Unit]
+Description=Photoshop Workbench authenticated image gateway
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pswb-gateway
+Group=pswb-gateway
+WorkingDirectory=/opt/pswb-gateway/current
+ExecStart=/opt/pswb-gateway/bin/node --disable-warning=ExperimentalWarning --max-old-space-size=160 /opt/pswb-gateway/current/platform-gateway/gateway.mjs
+LoadCredential=providers.json:/etc/pswb-gateway/providers.json
+StateDirectory=pswb-gateway
+StateDirectoryMode=0700
+UMask=0077
+Restart=on-failure
+RestartSec=3s
+TimeoutStopSec=555s
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+MemoryHigh=320M
+MemoryMax=448M
+TasksMax=40
+
+[Install]
+WantedBy=multi-user.target

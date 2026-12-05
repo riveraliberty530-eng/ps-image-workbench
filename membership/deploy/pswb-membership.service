@@ -1,0 +1,19 @@
+[Unit]
+Description=PS image workbench membership
+After=network.target
+
+[Service]
+User=pswb-membership
+Group=pswb-membership
+WorkingDirectory=/opt/pswb-membership/current
+Environment=PSWB_MEMBERSHIP=1
+Environment=PSWB_ACCOUNTS_DATA=/var/lib/pswb-membership
+Environment=PSWB_ACCOUNTS_PORT=18463
+Environment=PSWB_MEMBERSHIP_HMAC_FILE=/etc/pswb-membership/hmac.key
+Environment=PSWB_MEMBERSHIP_CONFIG=/etc/pswb-membership/membership.json
+ExecStart=/opt/pswb-membership/bin/node --disable-warning=ExperimentalWarning /opt/pswb-membership/current/account-server.mjs
+Restart=on-failure
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target
